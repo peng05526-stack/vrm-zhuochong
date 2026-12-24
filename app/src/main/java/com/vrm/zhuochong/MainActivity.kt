@@ -62,6 +62,10 @@ class MainActivity : Activity() {
             loadUrl("https://appassets.androidplatform.net/assets/ui/index.html")
         }
         setContentView(webView)
+        Thread {
+            BuiltInModels.ensureDefault(applicationContext)
+            runOnUiThread { refreshWebState() }
+        }.start()
     }
 
     override fun onResume() {
@@ -131,6 +135,21 @@ class MainActivity : Activity() {
                 }
                 startActivityForResult(intent, pickRequest)
             }
+        }
+
+        @JavascriptInterface
+        fun useBuiltInModel(id: String) {
+            Thread {
+                val ok = BuiltInModels.install(applicationContext, id)
+                runOnUiThread {
+                    if (ok) {
+                        if (OverlayService.running) sendService(OverlayService.ACTION_RELOAD)
+                        refreshWebState()
+                    } else {
+                        toast("内置模型切换失败")
+                    }
+                }
+            }.start()
         }
 
         @JavascriptInterface

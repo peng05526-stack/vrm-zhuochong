@@ -253,14 +253,22 @@ class OverlayService : Service() {
     }
 
     private fun loadModel() {
-        val model = Prefs.modelPath(this)
-        if (model == null || !File(model).exists()) {
-            Log.w("VrmPet", "No model")
-            return
-        }
-        val autoRandom = if (Prefs.autoRandom(this)) 1 else 0
-        val touchFollow = if (Prefs.touchFollow(this)) 1 else 0
-        webView?.loadUrl("https://appassets.androidplatform.net/assets/vrm/index.html?t=${System.currentTimeMillis()}&autoRandom=$autoRandom&touchFollow=$touchFollow")
+        val view = webView ?: return
+        Thread {
+            var model = Prefs.modelPath(this)
+            if (model == null || !File(model).exists()) {
+                BuiltInModels.ensureDefault(this)
+                model = Prefs.modelPath(this)
+            }
+            if (model == null || !File(model).exists()) {
+                Log.w("VrmPet", "No model")
+                return@Thread
+            }
+            val autoRandom = if (Prefs.autoRandom(this)) 1 else 0
+            val touchFollow = if (Prefs.touchFollow(this)) 1 else 0
+            val url = "https://appassets.androidplatform.net/assets/vrm/index.html?t=${System.currentTimeMillis()}&autoRandom=$autoRandom&touchFollow=$touchFollow"
+            view.post { view.loadUrl(url) }
+        }.start()
     }
 
     private fun reload() {

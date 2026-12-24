@@ -6,6 +6,7 @@
 - **显示名**：VRM桌宠
 - **平台**：Android 8.0+（minSdk 26），arm64-v8a
 - **许可**：MIT（代码）；动作/字体/测试模型见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [samples/README.md](samples/README.md)
+- **下载**：[GitHub Releases](https://github.com/peng05526-stack/vrm-zhuochong/releases)（测试版 APK 在 `dist/` 与 Release 附件）
 
 ![桌宠页](docs/screenshots/ui-phone-home.png)
 ![动作页](docs/screenshots/ui-actions.png)
@@ -60,12 +61,12 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。
 
 ## 测试模型
 
-`samples/` 里有两个 VRM 0.x 测试模型：
+`samples/` 里有两个 VRM 0.x 测试模型，同时也内置在 APK 中：
 
 - `samples/akidi.vrm`（奇琪蒂，来源：建模师 xhs乌隐）
 - `samples/zhongjian-baimawei.vrm`（重剑白马尾女，来源：建模师画加木木森鸽）
 
-用法与授权说明见 [samples/README.md](samples/README.md)。两个模型均由用户提供；`zhongjian-baimawei.vrm` 为用户自约稿，已确认授权作为本仓库测试素材公开。
+首次启动会默认加载 `akidi.vrm`，在「桌宠」页的「我的 VRM 模型」卡片里可以一键切换两个内置测试模型，也可以点「选择 VRM 模型」换本地文件。用法与授权说明见 [samples/README.md](samples/README.md)。两个模型均由用户提供；`zhongjian-baimawei.vrm` 为用户自约稿，已确认授权作为本仓库测试素材公开。
 
 ## 目录
 

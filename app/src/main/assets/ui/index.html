@@ -164,6 +164,9 @@
     .model-badge .icon { width: 34px; height: 34px; }
     .model-name { font-weight: 800; font-size: 14px; word-break: break-all; }
     .model-meta { font-size: 11px; color: var(--ink-soft); }
+    .builtin-row { margin-top: 14px; padding-top: 12px; border-top: 1.5px dashed rgba(74, 59, 50, .18); display: flex; flex-direction: column; gap: 8px; }
+    .builtin-label { font-size: 11px; font-weight: 800; color: var(--ink-soft); letter-spacing: .04em; }
+    .builtin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     input[type="range"] {
       width: 100%;
@@ -604,27 +607,34 @@
         const key = `${state ? state.modelName : ''}|${state ? state.modelSize : ''}`;
         if (key === lastModelKey) return;
         lastModelKey = key;
+        let mainHtml = '';
         if (!state || !state.modelName) {
-          content.innerHTML = `
+          mainHtml = `
             <div class="model-empty">
               ${icon('empty-vrm', 'icon')}
               <div class="model-empty-title">还没有 VRM 模型</div>
-              <div class="model-empty-text">选一个本地 .vrm 文件，桌宠就会出现在桌面上。</div>
-              <button class="btn yellow" id="pick-btn">${icon('i-plus', 'btn-icon')}选择 VRM 模型</button>
+              <div class="model-empty-text">选一个本地 .vrm 文件，或直接用下面的内置测试模型。</div>
+              <button class="btn yellow" data-pick>${icon('i-plus', 'btn-icon')}选择 VRM 模型</button>
             </div>`;
-          document.getElementById('pick-btn').addEventListener('click', () => bridge('pickModel'));
-          return;
+        } else {
+          mainHtml = `
+            <div class="model-info">
+              <div class="model-badge">${icon('i-sprout')}</div>
+              <div style="flex:1;min-width:0;">
+                <div class="model-name">${escapeHtml(state.modelName)}</div>
+                <div class="model-meta">${formatBytes(state.modelSize)} · 只保存在本机</div>
+              </div>
+              <button class="btn small secondary" data-pick>${icon('i-edit', 'btn-icon')}更换</button>
+            </div>`;
         }
-        content.innerHTML = `
-          <div class="model-info">
-            <div class="model-badge">${icon('i-sprout')}</div>
-            <div style="flex:1;min-width:0;">
-              <div class="model-name">${escapeHtml(state.modelName)}</div>
-              <div class="model-meta">${formatBytes(state.modelSize)} · 只保存在本机</div>
+        content.innerHTML = mainHtml + `
+          <div class="builtin-row">
+            <div class="builtin-label">内置测试模型</div>
+            <div class="builtin-actions">
+              <button class="btn small secondary" data-builtin="akidi">奇琪蒂</button>
+              <button class="btn small secondary" data-builtin="zhongjian">重剑白马尾女</button>
             </div>
-            <button class="btn small secondary" id="pick-btn">${icon('i-edit', 'btn-icon')}更换</button>
           </div>`;
-        document.getElementById('pick-btn').addEventListener('click', () => bridge('pickModel'));
       }
       function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -695,6 +705,20 @@
       function bindEvents() {
         document.querySelectorAll('.nav-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('model-content').addEventListener('click', (e) => {
+          const pick = e.target.closest('[data-pick]');
+          if (pick) {
+            bridge('pickModel');
+            return;
+          }
+          const builtin = e.target.closest('[data-builtin]');
+          if (builtin) {
+            const id = builtin.dataset.builtin;
+            bridge('useBuiltInModel', id);
+            showToast(id === 'akidi' ? '切换到奇琪蒂…' : '切换到重剑白马尾女…');
+          }
         });
 
         document.getElementById('toggle-btn').addEventListener('click', () => {
