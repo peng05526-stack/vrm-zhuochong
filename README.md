@@ -65,7 +65,7 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。
 - `samples/akidi.vrm`（奇琪蒂，来源：建模师 xhs乌隐）
 - `samples/zhongjian-baimawei.vrm`（重剑白马尾女，来源：建模师画加木木森鸽）
 
-用法与授权提示见 [samples/README.md](samples/README.md)。注意：`zhongjian-baimawei.vrm` 的 VRM meta 是 `OnlyAuthor` / `Disallow`，公开分发前请确认授权。
+用法与授权说明见 [samples/README.md](samples/README.md)。两个模型均由用户提供；`zhongjian-baimawei.vrm` 为用户自约稿，已确认授权作为本仓库测试素材公开。
 
 ## 目录
 
@@ -86,7 +86,7 @@ dist/                   测试 APK
 - 悬浮窗是矩形窗口，透明区域也会拦截触摸；需要点击穿透时从通知栏或主界面开关切换。
 - 触屏跟随只覆盖悬浮窗矩形范围，窗外触摸不会触发。
 - 没有 AI 对话、口型同步、手动表情控制；动作是 VRMA 预设。
-- 模型/动作的授权请按各自许可证核对；VRM 模型本身可能另有作者授权限制。
+- 动作按各自许可证使用；测试模型为用户提供/自约稿，已确认授权用于本仓库。
 
 ## 致谢
 

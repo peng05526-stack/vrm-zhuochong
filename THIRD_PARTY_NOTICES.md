@@ -8,9 +8,9 @@ This project bundles the following open-source components:
 - **ZCOOL KuaiLe** — SIL Open Font License 1.1 — https://fonts.google.com/specimen/ZCOOL+KuaiLe
   - Bundled at `app/src/main/assets/ui/fonts/ZCOOLKuaiLe-Regular.ttf`; license at
     `app/src/main/assets/ui/fonts/OFL.txt`.
-- **Test VRM models** (`samples/*.vrm`) — copyright belongs to their respective
-  authors; not bundled in the APK. See `samples/README.md` for source names and
-  the VRM meta license flags (`OnlyAuthor` / `Disallow` for `zhongjian-baimawei.vrm`).
+- **Test VRM models** (`samples/*.vrm`) — user-provided / user-commissioned;
+  the user has confirmed authorization to publish them in this repository as
+  test assets. Not bundled in the APK. See `samples/README.md` for source names.
 - **VRMA animations** (`app/src/main/assets/vrm/animations/*.vrma`) — 29 clips:
   - 10 clips from **tk256ailab/vrm-viewer** (MIT License, Copyright (c) 2025
     TK256) — https://github.com/tk256ailab/vrm-viewer

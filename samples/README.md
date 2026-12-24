@@ -5,12 +5,11 @@
 | 文件 | 原始文件名 | 建模师 | 文件内 VRM meta |
 | --- | --- | --- | --- |
 | `akidi.vrm` | `奇琪蒂-欢迎来到梦乐园-建模师xhs乌隐.vrm` | xhs乌隐 | `commercialUsage=Allow`，`allowedUser=ExplicitlyLicensedPerson` |
-| `zhongjian-baimawei.vrm` | `重剑白马尾女-个人oc-建模师画加木木森鸽.vrm` | 画加木木森鸽 | `commercialUsage=Disallow`，`allowedUser=OnlyAuthor` |
+| `zhongjian-baimawei.vrm` | `重剑白马尾女-个人oc-建模师画加木木森鸽.vrm` | 画加木木森鸽 | `commercialUsage=Disallow`，`allowedUser=OnlyAuthor`；用户自约稿，已确认授权 |
 
 ## 版权说明
 
-- 两个模型均来自用户提供的微信文件，**版权归原作者/委托方**。
-- `zhongjian-baimawei.vrm` 的 VRM 元数据写着 `OnlyAuthor` / `Disallow`；公开仓库上传前请确认已获得作者或委托方的公开分发授权。如果授权不明确，建议把仓库改为私有，或从仓库移除该文件。
+- 两个模型均由用户提供；`zhongjian-baimawei.vrm` 是用户自约稿，用户已确认拥有使用与公开分发的权利，同意作为本仓库的测试素材公开。
 - 这两个文件只作为测试素材，不随 APK 打包；App 本身不内置任何角色模型。
 
 ## 使用方式
