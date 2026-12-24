@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VRM桌宠</string>
+    <string name="notification_channel">悬浮窗</string>
+</resources>
+

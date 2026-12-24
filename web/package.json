@@ -1,0 +1,16 @@
+{
+  "name": "vrm-overlay-pet-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild main.js --bundle --format=esm --minify --outfile=../app/src/main/assets/vrm/bundle.js"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.3.0",
+    "@pixiv/three-vrm-animation": "3.3.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}

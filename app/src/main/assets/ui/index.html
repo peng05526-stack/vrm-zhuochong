@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF8EE">
+  <title>VRM桌宠</title>
+  <style>
+    @font-face {
+      font-family: "ZCOOL KuaiLe";
+      src: url("./fonts/ZCOOLKuaiLe-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
+    :root {
+      --cream: #FFF8EE;
+      --paper: #FFFDF8;
+      --orange: #F6A15C;
+      --yellow: #FFD97D;
+      --green: #8FBF9F;
+      --ink: #4A3B32;
+      --ink-soft: #7A6658;
+      --peach: #FFE3C7;
+      --mint: #DCEFE2;
+      --coral: #E58F6F;
+      --muted: #C9B8A8;
+      --radius-card: 24px 20px 26px 22px / 22px 26px 20px 24px;
+      --radius-btn: 18px 20px 16px 22px / 20px 16px 22px 18px;
+      --font-title: "ZCOOL KuaiLe", "Kaiti SC", "KaiTi", "STKaiti", "Comic Sans MS", cursive;
+      --font-body: "Nunito", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-body);
+      color: var(--ink);
+      background-color: var(--cream);
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E"),
+        radial-gradient(rgba(74, 59, 50, .05) 1px, transparent 1px),
+        radial-gradient(rgba(246, 161, 92, .06) 1px, transparent 1px);
+      background-size: 140px 140px, 18px 18px, 26px 26px;
+      background-position: 0 0, 0 0, 9px 13px;
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; }
+    .icon { width: 28px; height: 28px; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+    .hidden { display: none !important; }
+
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 18px 18px 104px;
+      position: relative;
+    }
+    .topbar { margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark { width: 46px; height: 46px; flex: 0 0 auto; }
+    .brand-title { font-family: var(--font-title); font-size: 25px; line-height: 1.1; letter-spacing: .5px; }
+    .brand-sub { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+
+    .view { display: none; }
+    .view.active { display: block; animation: pageIn .38s cubic-bezier(.2, .8, .2, 1) both; }
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(8px) rotate(-1.2deg); }
+      to { opacity: 1; transform: translateY(0) rotate(0); }
+    }
+    .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--orange); }
+    .page-title { font-family: var(--font-title); font-size: 31px; line-height: 1.2; margin: 2px 0 4px; }
+    .page-lead { font-size: 13px; color: var(--ink-soft); margin: 0 0 16px; }
+
+    .card {
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      margin-bottom: 16px;
+      position: relative;
+      box-shadow: 0 0 0 4px #FFFDF8, 0 6px 0 rgba(74, 59, 50, .05);
+    }
+    .card.tilt-left { transform: rotate(-.55deg); }
+    .card.tilt-right { transform: rotate(.45deg); }
+    .section-title {
+      font-family: var(--font-title);
+      font-size: 19px;
+      line-height: 1.3;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .squiggle { width: 48px; height: 8px; flex: 0 0 auto; }
+    .squiggle path { fill: none; stroke: var(--orange); stroke-width: 2.4; stroke-linecap: round; }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row.between { justify-content: space-between; }
+    .muted { color: var(--ink-soft); font-size: 12px; }
+
+    .btn {
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--ink);
+      background: var(--orange);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-btn);
+      padding: 12px 18px;
+      min-height: 48px;
+      cursor: pointer;
+      position: relative;
+      transition: transform .12s ease, background .2s ease;
+      box-shadow: 0 3px 0 rgba(74, 59, 50, .18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border: 2px solid var(--orange);
+      border-radius: inherit;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .btn.stamping { animation: stamp .32s ease; }
+    .btn.stamping::after { animation: ring .32s ease; }
+    @keyframes stamp {
+      0% { transform: scale(1) translateY(0); }
+      35% { transform: scale(.96) translateY(2px); }
+      65% { transform: scale(1.03) translateY(-1px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes ring {
+      0% { opacity: .6; transform: scale(.96); }
+      100% { opacity: 0; transform: scale(1.08); }
+    }
+    .btn.secondary { background: var(--paper); }
+    .btn.yellow { background: var(--yellow); }
+    .btn.green { background: var(--green); }
+    .btn.ghost { background: transparent; box-shadow: none; border-style: dashed; }
+    .btn.small { min-height: 38px; padding: 8px 14px; font-size: 13px; border-radius: 14px 16px 14px 18px / 16px 14px 18px 14px; }
+    .btn.block { width: 100%; }
+    .btn-icon { width: 18px; height: 18px; }
+    .btn:disabled { opacity: .55; cursor: default; }
+
+    .status-list { display: grid; gap: 10px; }
+    .status-row { display: flex; align-items: center; gap: 10px; }
+    .status-icon { width: 34px; height: 34px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%; background: var(--cream); }
+    .status-icon .icon { width: 22px; height: 22px; }
+    .status-label { font-size: 11px; color: var(--ink-soft); }
+    .status-value { font-size: 14px; font-weight: 800; }
+    .status-value.ok { color: var(--ink); }
+    .status-value.warn { color: var(--coral); }
+
+    .model-empty { text-align: center; padding: 8px 0 4px; }
+    .model-empty .icon { width: 180px; height: 135px; }
+    .model-empty-title { font-family: var(--font-title); font-size: 19px; margin: 4px 0 2px; }
+    .model-empty-text { font-size: 12px; color: var(--ink-soft); margin-bottom: 12px; }
+    .model-info { display: flex; align-items: center; gap: 12px; }
+    .model-badge { width: 58px; height: 58px; border: 2px solid var(--ink); border-radius: 18px 16px 20px 14px / 16px 20px 14px 18px; background: var(--mint); display: grid; place-items: center; }
+    .model-badge .icon { width: 34px; height: 34px; }
+    .model-name { font-weight: 800; font-size: 14px; word-break: break-all; }
+    .model-meta { font-size: 11px; color: var(--ink-soft); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--orange);
+      margin: 10px 0 2px;
+      height: 28px;
+    }
+    .size-value { font-family: var(--font-title); font-size: 18px; }
+
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1.5px dashed rgba(74, 59, 50, .18); }
+    .switch-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .switch-title { font-size: 14px; font-weight: 800; }
+    .switch-desc { font-size: 11px; color: var(--ink-soft); }
+    .toggle {
+      width: 54px;
+      height: 30px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--cream);
+      position: relative;
+      cursor: pointer;
+      flex: 0 0 auto;
+      padding: 0;
+      transition: background .2s ease;
+    }
+    .toggle .knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      background: var(--paper);
+      transition: transform .2s ease, background .2s ease;
+    }
+    .toggle.on { background: var(--green); }
+    .toggle.on .knob { transform: translateX(24px); background: var(--yellow); }
+
+    .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 14px; }
+    .action-btn {
+      min-height: 44px;
+      padding: 8px 4px;
+      border: 2px solid var(--ink);
+      border-radius: 14px 16px 12px 18px / 16px 12px 18px 14px;
+      background: var(--cream);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .12s ease, background .2s ease;
+    }
+    .action-btn:active { transform: scale(.96) translateY(1px); }
+    .action-btn.playing { background: var(--yellow); transform: rotate(-1.5deg); }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: min(480px, 100%);
+      background: var(--paper);
+      border-top: 2px solid var(--ink);
+      border-radius: 26px 26px 0 0;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      z-index: 20;
+      box-shadow: 0 -4px 0 rgba(74, 59, 50, .04);
+    }
+    .nav-btn {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      cursor: pointer;
+      border-radius: 16px;
+    }
+    .nav-btn .icon { width: 28px; height: 28px; }
+    .nav-btn.active { color: var(--ink); background: var(--yellow); transform: rotate(-1deg); }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 92px;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--ink);
+      color: var(--cream);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index: 50;
+      max-width: 80vw;
+      text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 100;
+      transition: opacity .4s ease, visibility .4s ease;
+    }
+    #loader.hide { opacity: 0; visibility: hidden; }
+    .loader-text { font-family: var(--font-title); font-size: 18px; }
+    .loader-squiggle { stroke-dasharray: 220; stroke-dashoffset: 220; animation: draw 1.1s ease forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+
+    @media (min-width: 520px) {
+      body { padding: 24px 0; }
+      #app { background: rgba(255, 253, 248, .55); border: 2px solid var(--ink); border-radius: 32px; min-height: calc(100vh - 48px); padding-bottom: 112px; }
+      .bottom-nav { bottom: 24px; border: 2px solid var(--ink); border-radius: 26px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-sprout" viewBox="0 0 64 64">
+      <path d="M32 54V30" fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round"/>
+      <path d="M32 32c-10 0-16-6-16-14 10 0 16 6 16 14Z" fill="#8FBF9F" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M32 28c8 0 14-5 14-12-8 0-14 5-14 12Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M22 54h20" fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 64 64">
+      <path d="M32 8l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 25l16-2 7-15Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 64 64">
+      <path d="M32 20l4 4 6-1 2 6 5 3-2 6 2 6-5 3-2 6-6-1-4 4-4-4-6 1-2-6-5-3 2-6-2-6 5-3 2-6 6 1 4-4Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="32" cy="32" r="7" fill="#FFFDF8" stroke="#4A3B32" stroke-width="3"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 64 64">
+      <path d="M12 34l12 12 28-28" fill="none" stroke="#4A3B32" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 64 64">
+      <path d="M16 16l32 32M48 16L16 48" fill="none" stroke="#4A3B32" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="12" fill="#FFD97D" stroke="#4A3B32" stroke-width="3"/>
+      <g fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round">
+        <path d="M32 8v7"/><path d="M32 49v7"/><path d="M8 32h7"/><path d="M49 32h7"/>
+        <path d="M15 15l5 5"/><path d="M44 44l5 5"/><path d="M49 15l-5 5"/><path d="M20 44l-5 5"/>
+      </g>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 64 64">
+      <path d="M40 10c-10 2-18 10-18 22 0 12 10 22 22 22 4 0 8-1 11-3-10-2-16-10-16-19 0-9 6-17 15-19-4-2-9-3-14-3Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M46 18l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4Z" fill="#FFFDF8" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-bell" viewBox="0 0 64 64">
+      <path d="M16 44c4-4 6-10 6-16 0-8 4-14 10-14s10 6 10 14c0 6 2 12 6 16H16Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M28 48c2 4 6 4 8 0" fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-sparkle" viewBox="0 0 64 64">
+      <path d="M32 8l4 16 16 4-16 4-4 16-4-16-16-4 16-4 4-16Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="2.5" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-leaf" viewBox="0 0 64 64">
+      <path d="M14 48C14 26 28 12 50 12c0 22-14 36-36 36Z" fill="#8FBF9F" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M18 44c8-10 16-18 28-26" fill="none" stroke="#4A3B32" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 64 64">
+      <path d="M32 14v36M14 32h36" fill="none" stroke="#4A3B32" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 64 64">
+      <path d="M14 50l4-12 26-26 8 8-26 26-12 4Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M38 18l8 8" fill="none" stroke="#4A3B32" stroke-width="3"/>
+    </symbol>
+    <symbol id="avatar-sprout" viewBox="0 0 160 160">
+      <circle cx="80" cy="86" r="48" fill="#FFE3C7" stroke="#4A3B32" stroke-width="4"/>
+      <path d="M80 38V18" fill="none" stroke="#4A3B32" stroke-width="4" stroke-linecap="round"/>
+      <path d="M80 28c-18 0-28-10-28-26 18 0 28 10 28 26Z" fill="#8FBF9F" stroke="#4A3B32" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M80 24c14 0 24-8 24-22-14 0-24 8-24 22Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="62" cy="82" r="5" fill="#4A3B32"/><circle cx="98" cy="82" r="5" fill="#4A3B32"/>
+      <path d="M66 100c8 8 20 8 28 0" fill="none" stroke="#4A3B32" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="52" cy="96" r="8" fill="#F6A15C" opacity=".7"/><circle cx="108" cy="96" r="8" fill="#F6A15C" opacity=".7"/>
+      <path d="M40 140c10-12 24-18 40-18s30 6 40 18" fill="#8FBF9F" stroke="#4A3B32" stroke-width="4" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="empty-vrm" viewBox="0 0 240 180">
+      <path d="M70 140c0-30 20-50 50-50s50 20 50 50" fill="#FFE3C7" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="120" cy="80" r="38" fill="#FFFDF8" stroke="#4A3B32" stroke-width="3"/>
+      <path d="M84 72c8-24 26-34 36-34s28 10 36 34" fill="#8FBF9F" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="106" cy="84" r="4" fill="#4A3B32"/><circle cx="134" cy="84" r="4" fill="#4A3B32"/>
+      <path d="M108 98c8 6 16 6 24 0" fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round"/>
+      <path d="M120 46V28" fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round"/>
+      <path d="M120 36c-12 0-20-8-20-18 12 0 20 8 20 18Z" fill="#8FBF9F" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M120 32c10 0 18-6 18-16-10 0-18 6-18 16Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M60 150h120" fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 10"/>
+      <path d="M180 60l4 8 8 4-8 4-4 8-4-8-8-4 8-4 4-8Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <div id="loader" role="status" aria-live="polite">
+    <svg viewBox="0 0 180 90" width="180" height="90" aria-hidden="true">
+      <path class="loader-squiggle" d="M18 62 C 40 20, 62 82, 84 44 S 126 20, 160 58" fill="none" stroke="#4A3B32" stroke-width="3" stroke-linecap="round"/>
+      <g transform="translate(118 8) rotate(28)">
+        <rect x="0" y="0" width="18" height="46" rx="6" fill="#F6A15C" stroke="#4A3B32" stroke-width="2.5"/>
+        <path d="M0 46 L9 62 L18 46 Z" fill="#FFD97D" stroke="#4A3B32" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="0" y="0" width="18" height="10" rx="4" fill="#FFD97D" stroke="#4A3B32" stroke-width="2.5"/>
+      </g>
+    </svg>
+    <div class="loader-text">正在准备桌宠…</div>
+  </div>
+
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><use href="#avatar-sprout"/></svg>
+        <div>
+          <div class="brand-title">VRM桌宠</div>
+          <div class="brand-sub">把喜欢的 VRM 角色放到桌面上</div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="view active" id="view-home" aria-label="桌宠">
+        <div class="eyebrow">桌宠控制台</div>
+        <h1 class="page-title">VRM桌宠</h1>
+        <p class="page-lead">透明悬浮、拖拽、29 个动作、自动随机和触屏跟随。</p>
+
+        <div class="card tilt-left">
+          <h2 class="section-title">桌宠状态
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <div class="status-list">
+            <div class="status-row">
+              <span class="status-icon" id="perm-icon"></span>
+              <div><div class="status-label">悬浮窗权限</div><div class="status-value" id="perm-value">检查中…</div></div>
+            </div>
+            <div class="status-row">
+              <span class="status-icon" id="run-icon"></span>
+              <div><div class="status-label">桌宠服务</div><div class="status-value" id="run-value">检查中…</div></div>
+            </div>
+            <div class="status-row">
+              <span class="status-icon" id="model-icon"></span>
+              <div><div class="status-label">当前模型</div><div class="status-value" id="model-value">检查中…</div></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn block" id="toggle-btn">启动桌宠</button>
+
+        <div class="card tilt-right" id="model-card">
+          <h2 class="section-title">我的 VRM 模型
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <div id="model-content"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">桌宠大小
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <div class="row between">
+            <span class="muted">120 dp</span>
+            <span class="size-value" id="size-value">220 dp</span>
+            <span class="muted">360 dp</span>
+          </div>
+          <input type="range" id="size-slider" min="120" max="360" step="10" value="220" aria-label="桌宠大小">
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">互动开关
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <div class="switch-row">
+            <div><div class="switch-title">点击穿透</div><div class="switch-desc">锁定后整窗不拦截触摸，从通知栏解锁</div></div>
+            <button class="toggle" id="toggle-touch" role="switch" aria-checked="false" aria-label="点击穿透"><span class="knob"></span></button>
+          </div>
+          <div class="switch-row">
+            <div><div class="switch-title">自动随机动作</div><div class="switch-desc">空闲时每 3–7 秒随机挑一个动作</div></div>
+            <button class="toggle" id="toggle-random" role="switch" aria-checked="true" aria-label="自动随机动作"><span class="knob"></span></button>
+          </div>
+          <div class="switch-row">
+            <div><div class="switch-title">触屏跟随</div><div class="switch-desc">手指在悬浮窗内按下/拖动时，头颈眼跟随</div></div>
+            <button class="toggle" id="toggle-follow" role="switch" aria-checked="true" aria-label="触屏跟随"><span class="knob"></span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">小提示
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <p class="muted" style="font-size:13px;line-height:1.8;">拖动悬浮的 VRM 调整位置；点一下切换下一个动作；通知栏可以穿透、切换动作或停止。模型只保存在本机，不联网。</p>
+        </div>
+      </section>
+
+      <section class="view" id="view-actions" aria-label="动作">
+        <div class="eyebrow">预设动作</div>
+        <h1 class="page-title">29 个动作</h1>
+        <p class="page-lead">点一下，桌宠就动起来。</p>
+        <button class="btn yellow block" id="random-btn">随机一个</button>
+        <div class="action-grid" id="action-grid"></div>
+        <p class="muted" style="font-size:12px;line-height:1.8;">动作来自开源 VRMA：10 个 MIT + 14 个 CC0 + 5 个 VRoid 免费包（需署名）。待机是叉腰，挥剑会把模型自带的剑挂到右手。</p>
+      </section>
+
+      <section class="view" id="view-settings" aria-label="设置">
+        <div class="eyebrow">设置</div>
+        <h1 class="page-title">桌宠设置</h1>
+        <p class="page-lead">让桌宠更听话一点。</p>
+
+        <div class="card tilt-left">
+          <h2 class="section-title">通知权限
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <p class="muted" id="notif-status">检查中…</p>
+          <button class="btn small secondary" id="notif-btn">开启通知权限</button>
+        </div>
+
+        <div class="card tilt-right">
+          <h2 class="section-title">悬浮窗位置
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <p class="muted">把桌宠放回屏幕右下角。</p>
+          <button class="btn small secondary" id="reset-pos-btn">重置位置</button>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">关于
+            <svg class="squiggle" viewBox="0 0 48 8" aria-hidden="true"><path d="M2 5 Q 10 1 18 5 T 34 5 T 46 5"/></svg>
+          </h2>
+          <p class="muted" style="font-size:13px;line-height:1.8;">VRM桌宠 v0.2 · 手绘插画风 VRM 悬浮桌宠。</p>
+          <p class="muted" style="font-size:12px;line-height:1.8;">渲染：three.js + @pixiv/three-vrm；动作：vrm-viewer (MIT)、ekza/Quaternius (CC0)、VRoid Project (免费，需署名)；字体：ZCOOL KuaiLe (OFL)。</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="主导航">
+      <button class="nav-btn active" data-tab="home">
+        <svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-sprout"/></svg>
+        <span>桌宠</span>
+      </button>
+      <button class="nav-btn" data-tab="actions">
+        <svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-star"/></svg>
+        <span>动作</span>
+      </button>
+      <button class="nav-btn" data-tab="settings">
+        <svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-gear"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const ACTIONS = [
+        ['vroid_modelpose', '待机（叉腰）'], ['goodbye', '挥手'], ['clapping', '鼓掌'],
+        ['jump', '跳一下'], ['lookaround', '左右看'], ['thinking', '思考'],
+        ['angry', '生气'], ['blush', '脸红'], ['sad', '难过'],
+        ['sleepy', '困了'], ['surprised', '惊讶'],
+        ['q_idle', '站立'], ['q_walk', '走路'], ['q_run', '跑步'],
+        ['q_jog', '慢跑'], ['q_jump_start', '起跳'], ['q_jump_loop', '滞空'],
+        ['q_jump_land', '落地'], ['q_dance', '跳舞'], ['q_cast', '施法'],
+        ['q_hit', '受击'], ['q_death', '倒地'], ['q_pistol', '开枪'],
+        ['q_punch', '出拳'], ['q_sword', '挥剑'],
+        ['vroid_greeting', '打招呼'], ['vroid_peace', '比耶'],
+        ['vroid_spin', '转圈'], ['vroid_squat', '蹲下'],
+      ];
+
+      let state = null;
+      let currentTab = 'home';
+      let starting = false;
+      let lastAction = '';
+      let sizeDragging = false;
+      let toastTimer = 0;
+      let lastModelKey = '';
+
+      function icon(id, cls = 'icon') {
+        return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><use href="#${id}"/></svg>`;
+      }
+      function showToast(message) {
+        const el = document.getElementById('toast');
+        el.textContent = message;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+      function bridge(method, ...args) {
+        if (!window.Android || typeof window.Android[method] !== 'function') {
+          showToast('原生接口未就绪');
+          return false;
+        }
+        try {
+          window.Android[method](...args);
+          return true;
+        } catch (e) {
+          showToast('操作失败');
+          return false;
+        }
+      }
+      function fetchState() {
+        if (!window.Android || typeof window.Android.getState !== 'function') return;
+        try {
+          const raw = window.Android.getState();
+          state = JSON.parse(raw);
+          render();
+        } catch (e) {}
+      }
+      function formatBytes(bytes) {
+        if (!bytes) return '';
+        const mb = bytes / 1024 / 1024;
+        return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      }
+      function setStatus(id, text, ok) {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.classList.toggle('ok', !!ok);
+        el.classList.toggle('warn', !ok);
+      }
+      function setToggle(id, on) {
+        const el = document.getElementById(id);
+        el.classList.toggle('on', !!on);
+        el.setAttribute('aria-checked', String(!!on));
+      }
+      function renderModel() {
+        const content = document.getElementById('model-content');
+        const key = `${state ? state.modelName : ''}|${state ? state.modelSize : ''}`;
+        if (key === lastModelKey) return;
+        lastModelKey = key;
+        if (!state || !state.modelName) {
+          content.innerHTML = `
+            <div class="model-empty">
+              ${icon('empty-vrm', 'icon')}
+              <div class="model-empty-title">还没有 VRM 模型</div>
+              <div class="model-empty-text">选一个本地 .vrm 文件，桌宠就会出现在桌面上。</div>
+              <button class="btn yellow" id="pick-btn">${icon('i-plus', 'btn-icon')}选择 VRM 模型</button>
+            </div>`;
+          document.getElementById('pick-btn').addEventListener('click', () => bridge('pickModel'));
+          return;
+        }
+        content.innerHTML = `
+          <div class="model-info">
+            <div class="model-badge">${icon('i-sprout')}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="model-name">${escapeHtml(state.modelName)}</div>
+              <div class="model-meta">${formatBytes(state.modelSize)} · 只保存在本机</div>
+            </div>
+            <button class="btn small secondary" id="pick-btn">${icon('i-edit', 'btn-icon')}更换</button>
+          </div>`;
+        document.getElementById('pick-btn').addEventListener('click', () => bridge('pickModel'));
+      }
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+      function render() {
+        if (!state) return;
+        const perm = !!state.overlayPermission;
+        const running = !!state.running;
+        const hasModel = !!state.modelName;
+
+        document.getElementById('perm-icon').innerHTML = icon(perm ? 'i-check' : 'i-close');
+        setStatus('perm-value', perm ? '已授权' : '未授权', perm);
+        document.getElementById('run-icon').innerHTML = icon(running ? 'i-sun' : 'i-moon');
+        setStatus('run-value', running ? '运行中' : '未运行', running);
+        document.getElementById('model-icon').innerHTML = icon('i-sprout');
+        setStatus('model-value', hasModel ? state.modelName : '未选择', hasModel);
+
+        const toggleBtn = document.getElementById('toggle-btn');
+        if (starting) {
+          toggleBtn.textContent = '正在启动…';
+          toggleBtn.disabled = true;
+        } else {
+          toggleBtn.textContent = running ? '停止桌宠' : '启动桌宠';
+          toggleBtn.disabled = false;
+        }
+
+        renderModel();
+
+        if (!sizeDragging) {
+          const size = Number(state.sizeDp) || 220;
+          document.getElementById('size-slider').value = String(size);
+          document.getElementById('size-value').textContent = `${size} dp`;
+        }
+        setToggle('toggle-touch', state.touchThrough);
+        setToggle('toggle-random', state.autoRandom);
+        setToggle('toggle-follow', state.touchFollow);
+
+        const notif = !!state.notificationGranted;
+        document.getElementById('notif-status').textContent = notif ? '通知权限已开启' : '通知权限未开启（Android 13+ 需要）';
+        document.getElementById('notif-btn').textContent = notif ? '已开启' : '开启通知权限';
+        document.getElementById('notif-btn').disabled = notif;
+      }
+      function buildActions() {
+        const grid = document.getElementById('action-grid');
+        grid.innerHTML = ACTIONS.map(([id, label]) => `<button class="action-btn" data-action="${id}">${label}</button>`).join('');
+        grid.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const id = btn.dataset.action;
+          const label = ACTIONS.find((a) => a[0] === id)?.[1] || id;
+          lastAction = id;
+          updateActionHighlight();
+          bridge('playAction', id);
+          showToast(`播放：${label}`);
+        });
+      }
+      function updateActionHighlight() {
+        document.querySelectorAll('#action-grid .action-btn').forEach((btn) => {
+          btn.classList.toggle('playing', btn.dataset.action === lastAction);
+        });
+      }
+      function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === `view-${tab}`));
+        document.querySelectorAll('.nav-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tab));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      function bindEvents() {
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('toggle-btn').addEventListener('click', () => {
+          if (!state) return;
+          if (state.running) {
+            bridge('stopOverlay');
+            showToast('已停止桌宠');
+            setTimeout(fetchState, 400);
+            return;
+          }
+          if (!state.overlayPermission) {
+            showToast('先授权悬浮窗');
+            bridge('requestOverlayPermission');
+            return;
+          }
+          if (!state.modelName) {
+            showToast('先选择 VRM 模型');
+            switchTab('home');
+            return;
+          }
+          starting = true;
+          render();
+          bridge('startOverlay');
+          setTimeout(() => {
+            starting = false;
+            fetchState();
+          }, 1200);
+        });
+
+        document.getElementById('size-slider').addEventListener('input', (e) => {
+          sizeDragging = true;
+          document.getElementById('size-value').textContent = `${e.target.value} dp`;
+        });
+        document.getElementById('size-slider').addEventListener('change', (e) => {
+          sizeDragging = false;
+          bridge('setSize', Number(e.target.value));
+        });
+
+        document.getElementById('toggle-touch').addEventListener('click', () => {
+          if (!state) return;
+          const next = !state.touchThrough;
+          state.touchThrough = next;
+          setToggle('toggle-touch', next);
+          bridge('setTouchThrough', next);
+        });
+        document.getElementById('toggle-random').addEventListener('click', () => {
+          if (!state) return;
+          const next = !state.autoRandom;
+          state.autoRandom = next;
+          setToggle('toggle-random', next);
+          bridge('setAutoRandom', next);
+        });
+        document.getElementById('toggle-follow').addEventListener('click', () => {
+          if (!state) return;
+          const next = !state.touchFollow;
+          state.touchFollow = next;
+          setToggle('toggle-follow', next);
+          bridge('setTouchFollow', next);
+        });
+
+        document.getElementById('random-btn').addEventListener('click', () => {
+          bridge('nextAction');
+          showToast('随机一个动作');
+        });
+        document.getElementById('notif-btn').addEventListener('click', () => {
+          bridge('requestNotificationPermission');
+        });
+        document.getElementById('reset-pos-btn').addEventListener('click', () => {
+          bridge('resetPosition');
+          showToast('悬浮窗位置已重置');
+        });
+
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('.btn, .nav-btn, .action-btn');
+          if (!btn) return;
+          btn.classList.remove('stamping');
+          void btn.offsetWidth;
+          btn.classList.add('stamping');
+          setTimeout(() => btn.classList.remove('stamping'), 340);
+        });
+      }
+      function init() {
+        buildActions();
+        bindEvents();
+        window.__refreshState = fetchState;
+        fetchState();
+        setInterval(fetchState, 700);
+        setTimeout(() => document.getElementById('loader').classList.add('hide'), 900);
+      }
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
+
