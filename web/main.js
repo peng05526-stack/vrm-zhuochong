@@ -35,11 +35,15 @@ let swordOriginal = null
 let swordRigid = null
 let swordAttached = false
 
-// 29 VRMA actions:
+// 32 VRMA actions:
 // - 11 from tk256ailab/vrm-viewer (MIT)
 // - 14 from ekza-space/ekza-studio (Quaternius Universal Animation Library, CC0)
+// - 1 get-up clip (LayToIdle) from Quaternius Universal Animation Library 2 (CC0)
+// - 2 lying left/right log-roll clips built from that CC0 UAL2 lying pose + rigid roll
 // - 4 from VRoid Project's free VRMA motion pack (credit: pixiv Inc.'s VRoid Project)
 // See animations/LICENSE-vrm-viewer.txt and LICENSE-vroid-motion-pack.txt.
+// q_death / q_lie_roll_left / q_lie_roll_right end lying (hold last frame);
+// q_lie_getup starts lying and returns to standing.
 const IDLE_ID = 'vroid_modelpose'
 const ANIMATIONS = [
   { id: 'vroid_modelpose', name: '待机（叉腰）', file: 'vroid_modelpose.vrma', loop: true },
@@ -63,7 +67,10 @@ const ANIMATIONS = [
   { id: 'q_dance', name: '跳舞', file: 'q_dance.vrma', loop: true },
   { id: 'q_cast', name: '施法', file: 'q_cast.vrma', loop: false },
   { id: 'q_hit', name: '受击', file: 'q_hit.vrma', loop: false },
-  { id: 'q_death', name: '倒地', file: 'q_death.vrma', loop: false },
+  { id: 'q_death', name: '倒地', file: 'q_death.vrma', loop: false, endsLying: true },
+  { id: 'q_lie_roll_left', name: '躺下左滚', file: 'q_lie_roll_left.vrma', loop: false, requiresLying: true, endsLying: true },
+  { id: 'q_lie_roll_right', name: '躺下右滚', file: 'q_lie_roll_right.vrma', loop: false, requiresLying: true, endsLying: true },
+  { id: 'q_lie_getup', name: '躺下起身', file: 'q_lie_getup.vrma', loop: false, requiresLying: true, endsLying: false },
   { id: 'q_pistol', name: '开枪', file: 'q_pistol.vrma', loop: false },
   { id: 'q_punch', name: '出拳', file: 'q_punch.vrma', loop: false },
   { id: 'q_sword', name: '挥剑', file: 'q_sword.vrma', loop: false },
@@ -79,6 +86,8 @@ let touchFollow = params.get('touchFollow') !== '0'
 let nextRandomAt = performance.now() + 3000 + Math.random() * 4000
 let autoReturnAt = 0
 let lastRandomId = ''
+let isLying = false
+let pendingActionId = null
 const CROSSFADE = 0.6
 const RETURN_CROSSFADE = 0.8
 let lookUntil = 0
@@ -111,11 +120,22 @@ loader.load(
     mixer.addEventListener('finished', (event) => {
       if (event.action !== currentAction) return
       const anim = ANIMATIONS.find((item) => item.id === currentActionId)
-      if (anim && !anim.loop) {
+      if (!anim || anim.loop) return
+      if (anim.endsLying) {
+        // Hold the lying pose; wait for the next manual action.
+        isLying = true
         autoReturnAt = 0
-        playAction(IDLE_ID, RETURN_CROSSFADE)
-        nextRandomAt = performance.now() + 3000 + Math.random() * 4000
+        if (pendingActionId) {
+          const next = pendingActionId
+          pendingActionId = null
+          playAction(next, CROSSFADE)
+        }
+        return
       }
+      isLying = false
+      autoReturnAt = 0
+      playAction(IDLE_ID, RETURN_CROSSFADE)
+      nextRandomAt = performance.now() + 3000 + Math.random() * 4000
     })
 
     loadAnimations()
@@ -266,6 +286,23 @@ function playAction(id, fade = CROSSFADE) {
   const anim = ANIMATIONS.find((item) => item.id === id) || ANIMATIONS[0]
   const clip = clips.get(anim.id)
   if (!clip || !mixer) return
+  // Lying-only clips need the pet to be on the floor first. If it is standing,
+  // play 倒地 and queue the requested clip for when the fall finishes.
+  if (anim.requiresLying && !isLying) {
+    if (currentActionId === 'q_death' && currentAction && currentAction.isRunning()) {
+      pendingActionId = anim.id
+      return
+    }
+    playAction('q_death', fade)
+    pendingActionId = anim.id
+    return
+  }
+  if (anim.requiresLying) {
+    pendingActionId = null
+  } else {
+    pendingActionId = null
+    isLying = false
+  }
   if (anim.id === 'q_sword') {
     attachSword()
   } else if (swordAttached) {
@@ -319,6 +356,20 @@ window.__vrmPet = {
   setTouchFollow,
   lookAt,
   actions: ANIMATIONS.map((item) => item.id),
+  getState: () => ({ currentActionId, isLying, pendingActionId, autoRandom }),
+  getPose: () => {
+    if (!vrm) return {}
+    const out = {}
+    for (const bone of ['hips', 'head', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']) {
+      const node = vrm.humanoid?.getNormalizedBoneNode(bone)
+      if (node) {
+        const p = new THREE.Vector3()
+        node.getWorldPosition(p)
+        out[bone] = p.toArray().map((v) => +v.toFixed(3))
+      }
+    }
+    return out
+  },
 }
 
 function animate() {
@@ -332,7 +383,8 @@ function animate() {
       nextRandomAt = performance.now() + 3000 + Math.random() * 4000
     }
     if (autoRandom && currentActionId === IDLE_ID && performance.now() > nextRandomAt) {
-      const candidates = ANIMATIONS.filter((item) => item.id !== IDLE_ID && item.id !== lastRandomId)
+      // Random idle fidgets only; lying-only clips (倒地/滚/起身) are manual.
+      const candidates = ANIMATIONS.filter((item) => item.id !== IDLE_ID && item.id !== lastRandomId && !item.requiresLying && !item.endsLying)
       if (candidates.length) {
         const pick = candidates[Math.floor(Math.random() * candidates.length)]
         playAction(pick.id)

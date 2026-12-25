@@ -402,7 +402,7 @@
       <section class="view active" id="view-home" aria-label="桌宠">
         <div class="eyebrow">桌宠控制台</div>
         <h1 class="page-title">VRM桌宠</h1>
-        <p class="page-lead">透明悬浮、拖拽、29 个动作、自动随机和触屏跟随。</p>
+        <p class="page-lead">透明悬浮、拖拽、32 个动作、自动随机和触屏跟随。</p>
 
         <div class="card tilt-left">
           <h2 class="section-title">桌宠状态
@@ -473,11 +473,11 @@
 
       <section class="view" id="view-actions" aria-label="动作">
         <div class="eyebrow">预设动作</div>
-        <h1 class="page-title">29 个动作</h1>
+        <h1 class="page-title">32 个动作</h1>
         <p class="page-lead">点一下，桌宠就动起来。</p>
         <button class="btn yellow block" id="random-btn">随机一个</button>
         <div class="action-grid" id="action-grid"></div>
-        <p class="muted" style="font-size:12px;line-height:1.8;">动作来自开源 VRMA：10 个 MIT + 14 个 CC0 + 5 个 VRoid 免费包（需署名）。待机是叉腰，挥剑会把模型自带的剑挂到右手。</p>
+        <p class="muted" style="font-size:12px;line-height:1.8;">动作来自开源 VRMA：10 个 MIT + 17 个 CC0（14 个 UAL1 + 1 个 UAL2 起身 + 2 个基于 UAL2 躺姿的左右滚）+ 5 个 VRoid 免费包（需署名）。待机是叉腰，挥剑会把模型自带的剑挂到右手；“倒地”后停在躺姿，可用躺下左滚 / 右滚 / 起身继续。</p>
       </section>
 
       <section class="view" id="view-settings" aria-label="设置">
@@ -541,7 +541,9 @@
         ['q_idle', '站立'], ['q_walk', '走路'], ['q_run', '跑步'],
         ['q_jog', '慢跑'], ['q_jump_start', '起跳'], ['q_jump_loop', '滞空'],
         ['q_jump_land', '落地'], ['q_dance', '跳舞'], ['q_cast', '施法'],
-        ['q_hit', '受击'], ['q_death', '倒地'], ['q_pistol', '开枪'],
+        ['q_hit', '受击'], ['q_death', '倒地'],
+        ['q_lie_roll_left', '躺下左滚'], ['q_lie_roll_right', '躺下右滚'], ['q_lie_getup', '躺下起身'],
+        ['q_pistol', '开枪'],
         ['q_punch', '出拳'], ['q_sword', '挥剑'],
         ['vroid_greeting', '打招呼'], ['vroid_peace', '比耶'],
         ['vroid_spin', '转圈'], ['vroid_squat', '蹲下'],
