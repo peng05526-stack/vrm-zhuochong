@@ -27,16 +27,20 @@ const keyLight = new THREE.DirectionalLight(0xffffff, 2.0)
 keyLight.position.set(1, 2, 3)
 scene.add(keyLight)
 
-// Power saving loop: 30 fps only while an action / look-at is active,
-// 10 fps for the idle loop, 1 fps for static held poses, paused on screen off.
+// Power saving loop: 30 fps only while an action / crossfade / look-at is active.
+// When idle, finished, or holding a pose: freeze the frame completely (0 renders)
+// and wake only on touch/action/auto-random. Screen-off pauses everything.
 let activeUntil = 0
 let paused = false
+let sleeping = false
 let renderTimer = 0
+let wakeTimer = 0
+let inTick = false
 let lastTickAt = performance.now()
 let renderCount = 0
 const ACTION_FPS = 30
-const IDLE_FPS = 10
-const HOLD_FPS = 1
+const IDLE_FPS = 0
+const HOLD_FPS = 0
 let vrm = null
 let mixer = null
 let currentAction = null
@@ -334,6 +338,7 @@ function playAction(id, fade = CROSSFADE) {
   // Keep 30 fps through the crossfade / short tail after an action.
   activeUntil = performance.now() + Math.max(fade * 1000, 250)
   console.log('action:', anim.id)
+  if (!inTick) wakeLoop()
 }
 
 function nextAction() {
@@ -346,7 +351,15 @@ function setAutoRandom(enabled) {
   if (autoRandom && currentActionId === IDLE_ID) {
     nextRandomAt = performance.now() + 2000 + Math.random() * 3000
   }
-  if (!autoRandom) autoReturnAt = 0
+  if (!autoRandom) {
+    autoReturnAt = 0
+    if (wakeTimer) {
+      clearTimeout(wakeTimer)
+      wakeTimer = 0
+    }
+  } else if (sleeping) {
+    scheduleWakeForAutoRandom()
+  }
 }
 
 function setTouchFollow(enabled) {
@@ -361,6 +374,7 @@ function lookAt(nx, ny) {
   lookUntil = performance.now() + 2500
   lookTargetObject.position.set((lookNx - 0.5) * 2.2, 0.9 + (0.5 - lookNy) * 1.4, 1.6)
   if (vrm?.lookAt) vrm.lookAt.target = lookTargetObject
+  wakeLoop()
 }
 
 window.__vrmPet = {
@@ -370,21 +384,24 @@ window.__vrmPet = {
   setTouchFollow,
   lookAt,
   actions: ANIMATIONS.map((item) => item.id),
-  getState: () => ({ currentActionId, isLying, pendingActionId, autoRandom, paused, actionRunning: !!currentAction?.isRunning(), actionTime: currentAction ? +currentAction.time.toFixed(2) : null }),
+  getState: () => ({ currentActionId, isLying, pendingActionId, autoRandom, paused, sleeping, actionRunning: !!currentAction?.isRunning(), actionTime: currentAction ? +currentAction.time.toFixed(2) : null }),
   setPaused,
   getPerf: () => {
     const gl = renderer.getContext()
     const attrs = gl?.getContextAttributes?.()
+    const delay = paused ? 0 : frameDelay()
     return {
       paused,
+      sleeping,
       timerActive: !!renderTimer,
+      wakeTimerActive: !!wakeTimer,
       renders: renderCount,
       pixelRatio: renderer.getPixelRatio(),
       antialias: attrs?.antialias ?? null,
       actionFps: ACTION_FPS,
       idleFps: IDLE_FPS,
       holdFps: HOLD_FPS,
-      waitingDelayMs: paused ? 0 : Math.round(frameDelay()),
+      waitingDelayMs: delay > 0 ? Math.round(delay) : 0,
     }
   },
   getPose: () => {
@@ -408,15 +425,17 @@ function frameDelay() {
   if (now < activeUntil) return 1000 / ACTION_FPS
   if (touchFollow && now < lookUntil) return 1000 / ACTION_FPS
   if (currentActionId !== IDLE_ID) {
-    // Still playing a one-shot clip -> 30 fps; finished and holding a pose -> 1 fps.
-    return currentAction && currentAction.isRunning() ? 1000 / ACTION_FPS : 1000 / HOLD_FPS
+    // Playing a one-shot clip -> 30 fps; finished / holding a pose -> freeze.
+    return currentAction && currentAction.isRunning() ? 1000 / ACTION_FPS : -1
   }
-  return 1000 / IDLE_FPS
+  // Idle after the crossfade -> freeze. Auto-random is armed with wakeTimer.
+  return -1
 }
 
 function tick() {
   renderTimer = 0
   if (paused) return
+  inTick = true
   const now = performance.now()
   const dt = Math.min(Math.max((now - lastTickAt) / 1000, 0), 0.12)
   lastTickAt = now
@@ -460,31 +479,87 @@ function tick() {
   }
   renderer.render(scene, camera)
   renderCount++
+  inTick = false
   if (!paused) {
-    // Subtract the frame's own cost so the FPS cap is a real target on fast GPUs.
     const delay = frameDelay()
-    const spent = performance.now() - now
-    renderTimer = setTimeout(tick, Math.max(0, delay - spent))
+    if (delay < 0) {
+      enterSleep()
+    } else {
+      // Subtract the frame's own cost so the FPS cap is a real target on fast GPUs.
+      const spent = performance.now() - now
+      renderTimer = setTimeout(tick, Math.max(0, delay - spent))
+    }
   }
 }
 
+function enterSleep() {
+  if (wakeTimer) {
+    clearTimeout(wakeTimer)
+    wakeTimer = 0
+  }
+  sleeping = true
+  scheduleWakeForAutoRandom()
+}
+
+function scheduleWakeForAutoRandom() {
+  if (wakeTimer) {
+    clearTimeout(wakeTimer)
+    wakeTimer = 0
+  }
+  if (paused || !autoRandom || currentActionId !== IDLE_ID) return
+  const wait = Math.max(50, nextRandomAt - performance.now())
+  wakeTimer = setTimeout(wakeForRandom, wait)
+}
+
+function wakeForRandom() {
+  wakeTimer = 0
+  if (paused || !autoRandom || currentActionId !== IDLE_ID) return
+  // Random idle fidgets only; lying-only clips (倒地/滚/起身) are manual.
+  const candidates = ANIMATIONS.filter((item) => item.id !== IDLE_ID && item.id !== lastRandomId && !item.requiresLying && !item.endsLying)
+  if (!candidates.length) {
+    nextRandomAt = performance.now() + 3000
+    scheduleWakeForAutoRandom()
+    return
+  }
+  const pick = candidates[Math.floor(Math.random() * candidates.length)]
+  playAction(pick.id)
+  lastRandomId = pick.id
+  autoReturnAt = pick.loop ? performance.now() + 6000 : 0
+}
+
 function startLoop() {
-  if (paused || renderTimer) return
+  if (paused || renderTimer || inTick) return
+  sleeping = false
+  if (wakeTimer) {
+    clearTimeout(wakeTimer)
+    wakeTimer = 0
+  }
   lastTickAt = performance.now()
   tick()
 }
 
+function wakeLoop() {
+  startLoop()
+}
+
 function setPaused(value) {
-  paused = !!value
-  if (paused) {
-    if (renderTimer) {
-      clearTimeout(renderTimer)
-      renderTimer = 0
-    }
-  } else {
-    lastTickAt = performance.now()
-    startLoop()
+  const next = !!value
+  if (renderTimer) {
+    clearTimeout(renderTimer)
+    renderTimer = 0
   }
+  if (wakeTimer) {
+    clearTimeout(wakeTimer)
+    wakeTimer = 0
+  }
+  paused = next
+  if (paused) {
+    sleeping = true
+    return
+  }
+  sleeping = false
+  lastTickAt = performance.now()
+  tick()
 }
 
 startLoop()

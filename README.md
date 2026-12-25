@@ -27,11 +27,13 @@
 - **自动随机**：空闲时每 3–7 秒随机一个动作，循环动作约 6 秒后回待机，不连续重复；倒地/躺姿滚/起身是手动动作，不参与随机，避免随机时一直躺在地上。
 - **触屏跟随**：手指在悬浮窗内按下/拖动时，头、颈、眼跟随。
 - **平滑切换**：动作间 0.6s crossfade，回待机 0.8s。
-- **省电渲染（v0.2.2）**：
-  - 不再用 60/120Hz 的 `requestAnimationFrame` 常驻渲染，改成可调度的计时循环：动作 / 触屏跟随 30fps，待机 10fps，倒地或滚动结束后的定格保持 1fps，息屏暂停到 0fps。
-  - 原生 `OverlayService` 监听 `ACTION_SCREEN_OFF / ACTION_SCREEN_ON`，通过 `window.__vrmPet.setPaused()` 停/开 WebGL 循环；亮屏恢复。
+- **省电渲染（v0.2.3）**：
+  - 不再用 60/120Hz 的 `requestAnimationFrame` 常驻渲染。动作 / 触屏跟随 / crossfade 期间 30fps；**待机、倒地定格、滚动完定格时完全停渲染（0fps）**，只保留最后一帧；有动作、触屏跟随或自动随机时才唤醒。
+  - 自动随机不靠常驻循环：停住时用一个轻量 `wakeTimer` 等到随机时刻再唤醒，做完动作回到待机后再次停渲染；关闭自动随机后，静止时完全不渲染。
+  - 原生 `OverlayService` 通过 `BroadcastReceiver`（`ACTION_SCREEN_OFF / ACTION_SCREEN_ON / ACTION_USER_PRESENT`）加 `DisplayManager.DisplayListener` 双重检测屏幕状态，页面加载后强制按 `PowerManager.isInteractive` 同步一次；息屏 `setPaused(true)` 停掉所有 JS 渲染定时器，亮屏 `setPaused(false)` 重新唤醒。
+  - **划掉最近任务 / 清后台即停止**：`AndroidManifest` 的 `OverlayService` 设置 `android:stopWithTask="true"`，并实现 `onTaskRemoved()` → `stopSelf()`；清后台会移除悬浮窗、销毁 WebView，不在后台继续占 CPU。
   - 关闭 WebGL MSAA（`antialias: false`），`powerPreference: 'low-power'`，DPR 上限从 2 降到 1.5（按 3x 屏计算像素数约降到 56%）。
-  - 低帧率下把动画/发丝物理按 30Hz 子步进，避免待机 10fps 或定格 1fps 时头发抖动/穿模。
+  - 低帧率下把动画/发丝物理按 30Hz 子步进，避免低帧时头发抖动/穿模。
   - 自动随机开着会周期性触发动作（30fps）；想更省电，可在「桌宠」页关掉自动随机，或缩小桌宠尺寸。
 - **手绘插画风 UI**：奶油底、暖橙、鹅黄、豆绿、深棕；ZCOOL KuaiLe 标题字体；手绘 SVG 图标；纸纹背景；盖章回弹按钮。
 
