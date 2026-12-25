@@ -7,10 +7,12 @@ const canvas = document.getElementById('canvas')
 const renderer = new THREE.WebGLRenderer({
   canvas,
   alpha: true,
-  antialias: true,
+  antialias: false,
   premultipliedAlpha: false,
+  powerPreference: 'low-power',
 })
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+// Power saving: the pet is small on screen, so 2x DPR + MSAA was pure waste.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
 renderer.setSize(window.innerWidth, window.innerHeight, false)
 renderer.setClearColor(0x000000, 0)
 renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -25,7 +27,16 @@ const keyLight = new THREE.DirectionalLight(0xffffff, 2.0)
 keyLight.position.set(1, 2, 3)
 scene.add(keyLight)
 
-const clock = new THREE.Clock()
+// Power saving loop: 30 fps only while an action / look-at is active,
+// 10 fps for the idle loop, 1 fps for static held poses, paused on screen off.
+let activeUntil = 0
+let paused = false
+let renderTimer = 0
+let lastTickAt = performance.now()
+let renderCount = 0
+const ACTION_FPS = 30
+const IDLE_FPS = 10
+const HOLD_FPS = 1
 let vrm = null
 let mixer = null
 let currentAction = null
@@ -121,6 +132,7 @@ loader.load(
       if (event.action !== currentAction) return
       const anim = ANIMATIONS.find((item) => item.id === currentActionId)
       if (!anim || anim.loop) return
+      console.log('finished:', currentActionId, 'endsLying:', !!anim.endsLying)
       if (anim.endsLying) {
         // Hold the lying pose; wait for the next manual action.
         isLying = true
@@ -319,6 +331,8 @@ function playAction(id, fade = CROSSFADE) {
   currentAction = action
   currentActionId = anim.id
   autoReturnAt = 0
+  // Keep 30 fps through the crossfade / short tail after an action.
+  activeUntil = performance.now() + Math.max(fade * 1000, 250)
   console.log('action:', anim.id)
 }
 
@@ -356,7 +370,23 @@ window.__vrmPet = {
   setTouchFollow,
   lookAt,
   actions: ANIMATIONS.map((item) => item.id),
-  getState: () => ({ currentActionId, isLying, pendingActionId, autoRandom }),
+  getState: () => ({ currentActionId, isLying, pendingActionId, autoRandom, paused, actionRunning: !!currentAction?.isRunning(), actionTime: currentAction ? +currentAction.time.toFixed(2) : null }),
+  setPaused,
+  getPerf: () => {
+    const gl = renderer.getContext()
+    const attrs = gl?.getContextAttributes?.()
+    return {
+      paused,
+      timerActive: !!renderTimer,
+      renders: renderCount,
+      pixelRatio: renderer.getPixelRatio(),
+      antialias: attrs?.antialias ?? null,
+      actionFps: ACTION_FPS,
+      idleFps: IDLE_FPS,
+      holdFps: HOLD_FPS,
+      waitingDelayMs: paused ? 0 : Math.round(frameDelay()),
+    }
+  },
   getPose: () => {
     if (!vrm) return {}
     const out = {}
@@ -372,45 +402,92 @@ window.__vrmPet = {
   },
 }
 
-function animate() {
-  requestAnimationFrame(animate)
-  const delta = clock.getDelta()
+function frameDelay() {
+  if (paused) return 0
+  const now = performance.now()
+  if (now < activeUntil) return 1000 / ACTION_FPS
+  if (touchFollow && now < lookUntil) return 1000 / ACTION_FPS
+  if (currentActionId !== IDLE_ID) {
+    // Still playing a one-shot clip -> 30 fps; finished and holding a pose -> 1 fps.
+    return currentAction && currentAction.isRunning() ? 1000 / ACTION_FPS : 1000 / HOLD_FPS
+  }
+  return 1000 / IDLE_FPS
+}
+
+function tick() {
+  renderTimer = 0
+  if (paused) return
+  const now = performance.now()
+  const dt = Math.min(Math.max((now - lastTickAt) / 1000, 0), 0.12)
+  lastTickAt = now
   if (vrm) {
-    mixer?.update(delta)
-    if (autoReturnAt > 0 && performance.now() > autoReturnAt) {
+    if (autoReturnAt > 0 && now > autoReturnAt) {
       autoReturnAt = 0
       playAction(IDLE_ID, RETURN_CROSSFADE)
-      nextRandomAt = performance.now() + 3000 + Math.random() * 4000
+      nextRandomAt = now + 3000 + Math.random() * 4000
     }
-    if (autoRandom && currentActionId === IDLE_ID && performance.now() > nextRandomAt) {
+    if (autoRandom && currentActionId === IDLE_ID && now > nextRandomAt) {
       // Random idle fidgets only; lying-only clips (倒地/滚/起身) are manual.
       const candidates = ANIMATIONS.filter((item) => item.id !== IDLE_ID && item.id !== lastRandomId && !item.requiresLying && !item.endsLying)
       if (candidates.length) {
         const pick = candidates[Math.floor(Math.random() * candidates.length)]
         playAction(pick.id)
         lastRandomId = pick.id
-        autoReturnAt = pick.loop ? performance.now() + 6000 : 0
+        autoReturnAt = pick.loop ? now + 6000 : 0
       }
     }
-    if (touchFollow && performance.now() < lookUntil) {
-      const yaw = (lookNx - 0.5) * 0.7
-      const pitch = (lookNy - 0.5) * 0.5
-      const head = vrm.humanoid?.getNormalizedBoneNode('head')
-      const neck = vrm.humanoid?.getNormalizedBoneNode('neck')
-      if (head) {
-        head.rotation.y += yaw
-        head.rotation.x += pitch
+    // Sub-step the animation / spring bones so low-FPS idle/hold frames stay stable.
+    const steps = Math.max(1, Math.ceil(dt * 30))
+    const sub = dt / steps
+    for (let i = 0; i < steps; i++) {
+      mixer?.update(sub)
+      if (touchFollow && now < lookUntil) {
+        const yaw = (lookNx - 0.5) * 0.7
+        const pitch = (lookNy - 0.5) * 0.5
+        const head = vrm.humanoid?.getNormalizedBoneNode('head')
+        const neck = vrm.humanoid?.getNormalizedBoneNode('neck')
+        if (head) {
+          head.rotation.y += yaw
+          head.rotation.x += pitch
+        }
+        if (neck) {
+          neck.rotation.y += yaw * 0.4
+          neck.rotation.x += pitch * 0.4
+        }
       }
-      if (neck) {
-        neck.rotation.y += yaw * 0.4
-        neck.rotation.x += pitch * 0.4
-      }
+      vrm.update(sub)
     }
-    vrm.update(delta)
   }
   renderer.render(scene, camera)
+  renderCount++
+  if (!paused) {
+    // Subtract the frame's own cost so the FPS cap is a real target on fast GPUs.
+    const delay = frameDelay()
+    const spent = performance.now() - now
+    renderTimer = setTimeout(tick, Math.max(0, delay - spent))
+  }
 }
-animate()
+
+function startLoop() {
+  if (paused || renderTimer) return
+  lastTickAt = performance.now()
+  tick()
+}
+
+function setPaused(value) {
+  paused = !!value
+  if (paused) {
+    if (renderTimer) {
+      clearTimeout(renderTimer)
+      renderTimer = 0
+    }
+  } else {
+    lastTickAt = performance.now()
+    startLoop()
+  }
+}
+
+startLoop()
 
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false)

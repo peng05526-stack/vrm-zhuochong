@@ -5,13 +5,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
@@ -48,6 +51,15 @@ class OverlayService : Service() {
     private var params: WindowManager.LayoutParams? = null
     private var assetLoader: WebViewAssetLoader? = null
 
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> setWebPaused(true)
+                Intent.ACTION_SCREEN_ON -> setWebPaused(false)
+            }
+        }
+    }
+
     private var startX = 0
     private var startY = 0
     private var downRawX = 0f
@@ -63,6 +75,25 @@ class OverlayService : Service() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/files/", WebViewAssetLoader.InternalStoragePathHandler(this, filesDir))
             .build()
+        // Power saving: stop the WebGL loop while the screen is off.
+        val screenFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(screenReceiver, screenFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(screenReceiver, screenFilter)
+        }
+    }
+
+    private fun setWebPaused(paused: Boolean) {
+        webView?.evaluateJavascript("window.__vrmPet?.setPaused($paused)", null)
+    }
+
+    private fun isScreenOn(): Boolean {
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        return pm?.isInteractive ?: true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -245,6 +276,8 @@ class OverlayService : Service() {
             webView = view
             running = true
             loadModel()
+            // If the overlay is (re)created while the screen is off, start paused.
+            view.postDelayed({ setWebPaused(!isScreenOn()) }, 1000)
         } catch (e: Exception) {
             Log.e("VrmPet", "addView failed", e)
             android.widget.Toast.makeText(this, "悬浮窗创建失败：${e.message}", android.widget.Toast.LENGTH_LONG).show()
@@ -303,6 +336,10 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         running = false
+        try {
+            unregisterReceiver(screenReceiver)
+        } catch (_: Exception) {
+        }
         webView?.let {
             try {
                 windowManager.removeView(it)
